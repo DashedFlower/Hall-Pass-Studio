@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Hall Pass Studio</title>
+  <script>
+    const passViewPrefix = "#pass?";
+    const isPassView = location.hash.startsWith(passViewPrefix);
+    if (isPassView) {
+      document.documentElement.classList.add("pass-view");
+      document.title = "Hall pass";
+      window.opener = null;
+    }
+  </script>
+  <style>
+    :root {
+      font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+      color: #1c3029;
+      background: #f5f5ed;
+      --forest: #193c31;
+      --muted: #4e6258;
+      --line: #d9ded3;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; }
+    h1, h2, h3, p, dl, dd { margin: 0; }
+    button, input { font: inherit; }
+
+    .wrap {
+      width: min(1112px, calc(100% - 64px));
+      margin-inline: auto;
+    }
+
+    .site-header {
+      background: #fcfcf7;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 68px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+    }
+
+    .brand-mark {
+      position: relative;
+      display: grid;
+      width: 34px;
+      aspect-ratio: 1;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--forest);
+    }
+
+    .brand-mark i {
+      width: 20px;
+      height: 13px;
+      border: 1.5px solid #e0edc9;
+      border-radius: 3px;
+      background:
+        radial-gradient(circle at 0 50%, var(--forest) 2px, transparent 2.5px),
+        radial-gradient(circle at 100% 50%, var(--forest) 2px, transparent 2.5px);
+      transform: rotate(-15deg);
+    }
+
+    .brand-mark i::after {
+      position: absolute;
+      inset: 2px 5px 2px auto;
+      border-right: 1px dashed #e0edc9;
+      content: "";
+    }
+
+    main { padding-block: clamp(32px, 5vw, 64px) 48px; }
+    .intro { margin-bottom: 30px; }
+
+    h1 {
+      font: 400 clamp(2.45rem, 5vw, 3.75rem)/1.05 Georgia, serif;
+      letter-spacing: -0.055em;
+    }
+
+    .intro p {
+      margin-top: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .studio {
+      display: grid;
+      grid-template-columns: minmax(0, 0.91fr) minmax(0, 1.09fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .editor, .preview {
+      padding: clamp(20px, 3vw, 34px);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+    }
+
+    .editor { background: #fffefa; }
+
+    h2 {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.035em;
+    }
+
+    form {
+      display: grid;
+      gap: 20px;
+      margin-top: 24px;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    label { font-size: 0.87rem; font-weight: 700; }
+    .optional { margin-left: 3px; color: var(--muted); font-size: 0.78rem; font-weight: 500; }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      min-height: 44px;
+      padding: 9px 11px;
+      border: 1px solid #cbd3c7;
+      border-radius: 8px;
+      background: #fcfcf7;
+      color: inherit;
+      font-size: 1rem;
+    }
+
+    input::placeholder { color: #5e6d64; opacity: 1; }
+    input::-webkit-date-and-time-value { text-align: left; }
+    :focus-visible { outline: 2px solid #39775a; outline-offset: 3px; }
+
+    .times { display: grid; gap: 12px; }
+    .time-note { color: var(--muted); font-size: 0.8rem; }
+    .rooms { display: grid; gap: 20px; }
+
+    @media (min-width: 771px) {
+      .rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 17px;
+      border-top: 1px solid var(--line);
+    }
+
+    button {
+      min-height: 44px;
+      padding: 9px 17px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .print-button { background: var(--forest); color: #fffefa; }
+    .print-button:hover { background: #275645; }
+    .reset-button { background: transparent; color: var(--forest); border-color: var(--line); }
+    .reset-button:hover { background: #eef0e6; }
+
+    .preview {
+      display: grid;
+      gap: 20px;
+      background: #202b3d;
+      border-color: #3a4960;
+      color: #eef3f8;
+    }
+
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .open-button { background: #116a62; color: #fff; }
+    .open-button:hover { background: #0c554f; }
+    .window-fallback { color: #c2ccda; font-size: 0.87rem; }
+    .window-fallback a { color: #7dd3c7; font-weight: 700; }
+
+    .pass {
+      --pass-accent: #116a62;
+      --pass-muted: #4b6662;
+      --pass-line: #dbe8e5;
+      --pass-padding: clamp(15px, 3vw, 27px);
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid #ccded9;
+      border-top: 4px solid #328878;
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: 0 10px 25px #173f3414;
+    }
+
+    .pass-banner {
+      padding: 18px var(--pass-padding);
+      border-bottom: 1px solid var(--pass-line);
+    }
+
+    .pass-route {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .pass-destination {
+      color: var(--pass-accent);
+      font-size: clamp(1.4rem, 3vw, 2.15rem);
+      font-weight: 750;
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+    }
+
+    .pass-origin {
+      display: inline-block;
+      max-width: 100%;
+      padding: 5px 10px;
+      border-radius: 10px;
+      background: #edf5f3;
+      color: #31554e;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .pass dt {
+      margin-bottom: 5px;
+      color: var(--pass-muted);
+      font-size: 0.69rem;
+      font-weight: 700;
+      letter-spacing: 0.085em;
+      text-transform: uppercase;
+    }
+
+    .pass dd { overflow-wrap: anywhere; }
+
+    .pass-duration {
+      display: grid;
+      width: clamp(125px, 19vw, 158px);
+      max-width: calc(100% - 2 * var(--pass-padding));
+      aspect-ratio: 1;
+      margin: 20px auto;
+      padding: 10px;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: center;
+      border: 7px solid #bcded8;
+      border-radius: 50%;
+      background: #f5faf9;
+      color: var(--pass-accent);
+      text-align: center;
+    }
+
+    .pass-duration dd {
+      font-size: 1.15rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .pass-details {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px var(--pass-padding);
+      border-top: 1px solid var(--pass-line);
+      background: #f3f8f7;
+    }
+
+    .pass-holder {
+      grid-column: 1 / -1;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--pass-line);
+    }
+
+    .pass-name {
+      font-size: clamp(1.1rem, 2.25vw, 1.46rem);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      white-space: pre-wrap;
+    }
+
+    .pass-details time {
+      display: grid;
+      gap: 3px;
+    }
+
+    .clock {
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .date { color: var(--pass-muted); font-size: 0.77rem; font-weight: 550; }
+    .pass .placeholder { color: var(--pass-muted); }
+    .classroom-icon, .end-pass-action { display: none; }
+
+    .pass-view {
+      --pass-teal: #10c29e;
+      --pass-mint: #04cd9d;
+      --pass-slate: #4e5d74;
+      --pass-track: #e2e6ec;
+      --pass-wash: #f5f6f8;
+    }
+
+    .pass-view body {
+      display: grid;
+      min-height: 100vh;
+      min-height: 100dvh;
+      place-items: center;
+      background: #6e6f71;
+      font-family: system-ui, sans-serif;
+    }
+
+    .pass-view main.wrap {
+      width: min(520px, calc(100% - 32px));
+      padding-block: clamp(12px, 2.5vh, 24px);
+    }
+
+    .pass-view .site-header, .pass-view .intro, .pass-view .editor, .pass-view .preview-toolbar { display: none; }
+    .pass-view .studio, .pass-view .preview { display: block; }
+    .pass-view .preview { padding: 0; border: 0; background: none; }
+    .pass-view #pass-view-error { color: #fff; text-align: center; }
+
+    .pass-view .pass {
+      --pass-muted: var(--pass-slate);
+      --pass-line: var(--pass-track);
+      --pass-padding: clamp(17px, 4.5vw, 27px);
+      overflow: visible;
+      border: 0;
+      background: none;
+      color: #28364a;
+      box-shadow: none;
+    }
+
+    .pass-view .pass-front {
+      padding-bottom: var(--pass-padding);
+      border: 2px solid var(--pass-teal);
+      border-radius: 22px;
+      background: #fff;
+      box-shadow: 0 12px 28px #171e2a2b;
+    }
+
+    .pass-view .pass-banner {
+      padding-top: var(--pass-padding);
+      padding-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .pass-view .pass-route { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .pass-view .pass-destination {
+      color: var(--pass-teal);
+      font-size: clamp(1.8rem, 6vw, 2.65rem);
+      font-weight: 700;
+    }
+
+    .pass-view .pass-target {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      column-gap: 12px;
+    }
+
+    .pass-view .classroom-icon {
+      position: relative;
+      display: block;
+      align-self: center;
+      width: clamp(39px, 9vw, 51px);
+      aspect-ratio: 1;
+      overflow: hidden;
+      border-radius: 50%;
+    }
+
+    .classroom-icon img {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 140%;
+      height: auto;
+      transform: translate(-52.3%, -50%);
+    }
+
+    .pass-view .pass-from {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .pass-view .pass-from::before {
+      flex: 1 0 24px;
+      border-top: 1px solid var(--pass-line);
+      content: "";
+    }
+
+    .pass-view .pass-from dt {
+      margin: 0;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: normal;
+      text-transform: none;
+    }
+
+    .pass-view .pass-origin {
+      min-width: 0;
+      padding: 6px 13px;
+      border-radius: 999px;
+      background: var(--pass-wash);
+      color: var(--pass-slate);
+      font-size: 0.95rem;
+    }
+
+    .pass-view .pass-duration {
+      width: clamp(160px, min(52vw, 33vh), 246px);
+      margin-block: clamp(18px, 4.5vh, 42px);
+      border-width: clamp(9px, 2vw, 13px);
+      border-color: transparent;
+      background:
+        linear-gradient(#fff, #fff) padding-box,
+        conic-gradient(var(--pass-teal) var(--remaining, 0%), var(--pass-track) 0) border-box;
+      color: var(--pass-slate);
+    }
+
+    .pass-view .pass-duration dd {
+      font-size: clamp(1.8rem, min(9vw, 6.4vh), 3rem);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+    }
+
+    .pass-duration [role="timer"].long-countdown {
+      display: block;
+      font-size: 0.68em;
+    }
+
+    .pass-view .end-pass-action { display: grid; padding-inline: var(--pass-padding); }
+
+    .end-pass {
+      min-height: clamp(52px, 9vh, 72px);
+      border: 0;
+      border-radius: 12px;
+      background: linear-gradient(115deg, var(--pass-mint), #10c49e);
+      color: #163933;
+      font-size: 1.2rem;
+    }
+
+    .end-pass:hover:not(:disabled) { filter: brightness(0.96); }
+    .end-pass:focus-visible { outline-color: var(--pass-slate); }
+    .end-pass:disabled { background: var(--pass-wash); color: var(--pass-slate); cursor: default; }
+
+    @media screen {
+      .pass-view .pass-details { display: none; }
+    }
+
+
+    @media (max-width: 770px) {
+      .wrap { width: min(580px, calc(100% - 32px)); }
+      .studio { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media print {
+      :root, body { background: #fff; }
+      .pass-view body { min-height: 0; display: block; background: #fff; }
+      .wrap, main, .pass-view main.wrap { width: 100%; padding: 0; }
+      .site-header, .intro, .editor, .preview-toolbar, .window-fallback { display: none; }
+      .studio, .preview { display: block; }
+      .preview { padding: 0; border: 0; background: none; }
+      .pass {
+        width: min(100%, 5.5in);
+        margin: 0 auto;
+        break-inside: avoid;
+        border-color: #1c3029;
+        box-shadow: none;
+      }
+      .pass-view .pass-front {
+        overflow: hidden;
+        padding-bottom: 0;
+        box-shadow: none;
+      }
+      .pass-view .pass-duration { border-color: var(--pass-track); background: #fff; }
+      .pass-view .end-pass-action { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap brand">
+      <span class="brand-mark" aria-hidden="true"><i></i></span>
+      Hall Pass Studio
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="intro">
+      <h1>Create a hall pass</h1>
+      <p>Set the name, route, and time. The pass updates as you type.</p>
+    </div>
+
+    <div class="studio">
+      <section class="editor" aria-labelledby="editor-heading">
+        <h2 id="editor-heading">Pass details</h2>
+        <form id="pass-form" autocomplete="off">
+          <div class="field">
+            <label for="person">Name</label>
+            <input id="person" type="text" placeholder="e.g. Jordan Lee" required>
+          </div>
+
+          <div class="rooms">
+            <div class="field">
+              <label for="origin">From <span class="optional">(optional)</span></label>
+              <input id="origin" type="text" placeholder="e.g. Room 204">
+            </div>
+            <div class="field">
+              <label for="destination">To</label>
+              <input id="destination" type="text" placeholder="e.g. Library" required>
+            </div>
+          </div>
+
+          <div class="times">
+            <div class="field">
+              <label for="starts">Starts</label>
+              <input id="starts" type="datetime-local" aria-describedby="time-note" required>
+            </div>
+            <div class="field">
+              <label for="ends">Ends</label>
+              <input id="ends" type="datetime-local" aria-describedby="time-note" required>
+            </div>
+            <p class="time-note" id="time-note">Times use your local clock.</p>
+          </div>
+
+          <div class="actions">
+            <button class="print-button" type="submit">Print / Save PDF</button>
+            <button class="reset-button" type="reset">Reset</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="preview" aria-labelledby="preview-heading">
+        <div class="preview-toolbar">
+          <h2 id="preview-heading">Live preview</h2>
+          <button class="open-button" id="open-pass" type="button">Open pass</button>
+        </div>
+        <p class="window-fallback" id="window-fallback" hidden>
+          Pop-up blocked. <a target="_blank" rel="noopener">Open pass in a new tab</a>.
+        </p>
+        <p id="pass-view-error" hidden>Reopen Hall Pass Studio and use Open pass to display a completed pass.</p>
+        <article class="pass" aria-label="Hall pass">
+          <div class="pass-front">
+            <header class="pass-banner">
+              <div class="pass-route">
+                <div class="pass-target">
+                  <span class="classroom-icon"><img src="data:image/png;base64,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" width="132" height="130" alt=""></span>
+                  <dl>
+                    <dt>Destination</dt>
+                    <dd class="pass-destination" id="pass-destination">Destination room</dd>
+                  </dl>
+                </div>
+                <dl class="pass-from">
+                  <dt>From</dt>
+                  <dd class="pass-origin" id="pass-origin">—</dd>
+                </dl>
+              </div>
+            </header>
+            <dl class="pass-duration">
+              <dt>Duration</dt>
+              <dd id="pass-duration">—</dd>
+            </dl>
+            <dl class="pass-details">
+              <div class="pass-holder">
+                <dt>Pass for</dt>
+                <dd class="pass-name" id="pass-person">Name goes here</dd>
+              </div>
+              <div>
+                <dt>Starts</dt>
+                <dd>
+                  <time id="pass-starts"><span class="clock"></span><span class="date"></span></time>
+                </dd>
+              </div>
+              <div>
+                <dt>Ends</dt>
+                <dd>
+                  <time id="pass-ends"><span class="clock"></span><span class="date"></span></time>
+                </dd>
+              </div>
+            </dl>
+            <div class="end-pass-action">
+              <button class="end-pass" id="end-pass" type="button">End pass</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+
+    <noscript>Enable JavaScript to edit and print passes.</noscript>
+  </main>
+
+  <script>
+    const form = document.querySelector("#pass-form");
+    const person = form.querySelector("#person");
+    const origin = form.querySelector("#origin");
+    const destination = form.querySelector("#destination");
+    const starts = form.querySelector("#starts");
+    const ends = form.querySelector("#ends");
+    const passFields = [person, origin, destination, starts, ends];
+    const preview = document.querySelector(".preview .pass");
+    const openPass = document.querySelector("#open-pass");
+    const windowFallback = document.querySelector("#window-fallback");
+
+    // datetime-local values are wall-clock readings. Format them without a time-zone conversion.
+    const clockFormat = new Intl.DateTimeFormat(undefined, { timeStyle: "short", timeZone: "UTC" });
+    const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: "UTC" });
+
+    function updateText(input, placeholder) {
+      const target = document.querySelector("#pass-" + input.id);
+      const value = input.value.trim();
+      target.textContent = value || placeholder;
+      target.classList.toggle("placeholder", !value);
+    }
+
+    function updateTime(input) {
+      const target = document.querySelector("#pass-" + input.id);
+      const wallTime = new Date(input.valueAsNumber);
+      const valid = Number.isFinite(wallTime.getTime());
+      target.querySelector(".clock").textContent = valid ? clockFormat.format(wallTime) : "—";
+      target.querySelector(".date").textContent = valid ? dateFormat.format(wallTime) : "Choose a date and time";
+      target.classList.toggle("placeholder", !valid);
+
+      if (valid) {
+        target.dateTime = input.value;
+      } else {
+        target.removeAttribute("datetime");
+      }
+    }
+
+    function updateDuration(minutes) {
+      const duration = document.querySelector("#pass-duration");
+      if (!Number.isFinite(minutes) || minutes <= 0) {
+        duration.textContent = "—";
+        return;
+      }
+
+      const days = Math.floor(minutes / 1440);
+      const hours = Math.floor(minutes / 60) % 24;
+      const remainingMinutes = minutes % 60;
+      const parts = [];
+      if (days) parts.push(days + (days === 1 ? " day" : " days"));
+      if (hours) parts.push(hours + " hr");
+      if (remainingMinutes) parts.push(remainingMinutes + " min");
+      duration.textContent = parts.join(" ");
+    }
+
+    function updatePass() {
+      const minutes = Math.floor((ends.valueAsNumber - starts.valueAsNumber) / 60000);
+      person.setCustomValidity(person.value && !person.value.trim() ? "Enter a name." : "");
+      destination.setCustomValidity(destination.value && !destination.value.trim() ? "Enter a destination." : "");
+      ends.setCustomValidity(minutes <= 0 ? "Choose an end time after the start time." : "");
+
+      updateText(person, "Name goes here");
+      updateText(origin, "—");
+      updateText(destination, "Destination room");
+      updateTime(starts);
+      updateTime(ends);
+      updateDuration(minutes);
+    }
+
+    function setDefaultTimes() {
+      const now = new Date();
+      const localMinutes = Math.floor(now.getTime() / 60000) - now.getTimezoneOffset();
+      starts.valueAsNumber = localMinutes * 60000;
+      ends.valueAsNumber = (localMinutes + 10) * 60000;
+    }
+
+    function formatCountdown(secondsLeft) {
+      const days = Math.floor(secondsLeft / 86400);
+      const hours = Math.floor(secondsLeft / 3600) % 24;
+      const minutes = String(Math.floor(secondsLeft / 60) % 60).padStart(2, "0");
+      const seconds = String(secondsLeft % 60).padStart(2, "0");
+      const clock = hours || days ? hours + ":" + minutes + ":" + seconds : minutes + ":" + seconds;
+      return days ? days + "d " + clock : clock;
+    }
+
+    openPass.addEventListener("click", () => {
+      updatePass();
+      if (!form.reportValidity()) return;
+
+      const params = new URLSearchParams();
+      for (const field of passFields) params.set(field.id, field.value.trim());
+      const passUrl = new URL(location.href);
+      passUrl.hash = "pass?" + params.toString();
+
+      const passWindow = window.open(passUrl.href, "_blank", "popup,width=620,height=720");
+      windowFallback.querySelector("a").href = passUrl.href;
+      windowFallback.hidden = Boolean(passWindow);
+    });
+
+    function savePassState(params) {
+      // Updating only the fragment also works when local files have an opaque origin.
+      location.replace(passViewPrefix + params.toString());
+    }
+
+    function showPassView() {
+      const params = new URLSearchParams(location.hash.slice(passViewPrefix.length));
+      for (const field of passFields) field.value = params.get(field.id) ?? "";
+      updatePass();
+
+      const startsAt = new Date(starts.value).getTime();
+      const endsAt = new Date(ends.value).getTime();
+      if (!Number.isFinite(startsAt) || !Number.isFinite(endsAt) || !form.checkValidity()) {
+        preview.hidden = true;
+        document.querySelector("#pass-view-error").hidden = false;
+        return;
+      }
+
+      const ring = preview.querySelector(".pass-duration");
+      const label = ring.querySelector("dt");
+      const endPass = document.querySelector("#end-pass");
+      const timer = document.createElement("span");
+      timer.setAttribute("role", "timer");
+      ring.querySelector("dd").replaceChildren(timer);
+      const duration = Math.max(1, endsAt - startsAt);
+      let countdownTimeout;
+
+      function tick() {
+        clearTimeout(countdownTimeout);
+        const remaining = params.has("ended") ? 0 : Math.max(0, endsAt - Date.now());
+        const secondsLeft = Math.ceil(remaining / 1000);
+        const percent = Math.min(100, 100 * remaining / duration);
+        ring.style.setProperty("--remaining", percent + "%");
+        label.textContent = remaining ? "Time left" : "Ended";
+        timer.classList.toggle("long-countdown", secondsLeft >= 3600);
+        timer.textContent = formatCountdown(secondsLeft);
+        endPass.disabled = remaining === 0;
+        endPass.textContent = remaining ? "End pass" : "Pass ended";
+
+        if (remaining) countdownTimeout = setTimeout(tick, remaining % 1000 || 1000);
+      }
+
+      endPass.addEventListener("click", () => {
+        params.set("ended", "1");
+        savePassState(params);
+        tick();
+      });
+
+      window.addEventListener("pageshow", tick);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) tick();
+      });
+      tick();
+    }
+
+    form.addEventListener("input", () => {
+      windowFallback.hidden = true;
+      updatePass();
+    });
+    form.addEventListener("reset", () => {
+      windowFallback.hidden = true;
+      // The browser restores form controls after dispatching the reset event.
+      setTimeout(() => {
+        setDefaultTimes();
+        updatePass();
+        person.focus();
+      }, 0);
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      updatePass();
+      if (form.reportValidity()) window.print();
+    });
+
+    if (isPassView) {
+      showPassView();
+    } else {
+      setDefaultTimes();
+      updatePass();
+    }
+  </script>
+</body>
+</html>
